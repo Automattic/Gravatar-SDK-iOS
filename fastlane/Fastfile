@@ -154,14 +154,22 @@ def configure_code_signing(bundle_ids:, readonly:)
   EnvManager.require_env_vars!(*CODE_SIGNING_ENV_VARS)
   EnvManager.require_env_vars!('MATCH_PASSWORD') if is_ci
 
-  prompt_user_for_app_store_connect_credentials unless readonly
-
   sync_code_signing(
     type: 'enterprise',
     team_id: team_id_prototype_build!,
     app_identifier: bundle_ids,
     readonly: readonly,
+    api_key: readonly ? nil : enterprise_app_store_connect_api_key,
     **CODE_SIGNING_STORAGE_OPTIONS
+  )
+end
+
+def enterprise_app_store_connect_api_key
+  app_store_connect_api_key(
+    key_id: EnvManager.get_required_env!('APP_STORE_CONNECT_API_KEY_KEY_ID_ENTERPRISE'),
+    issuer_id: EnvManager.get_required_env!('APP_STORE_CONNECT_API_KEY_ISSUER_ID_ENTERPRISE'),
+    key_content: EnvManager.get_required_env!('APP_STORE_CONNECT_API_KEY_KEY_ENTERPRISE'),
+    in_house: true
   )
 end
 
