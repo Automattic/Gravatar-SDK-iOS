@@ -134,15 +134,6 @@ platform :ios do
 
   desc 'Fetches the code signing certificate and provisioning profile for the prototype builds'
   lane :configure_code_signing do |readonly: true|
-    # Run one call only with multiple bundle ids to authenticate only once.
-    #
-    # While building this for the first time, running dedicated calls for each bundle identifiers with readonly = false resulted in the first working and the second failing with the same error as https://github.com/fastlane/fastlane/issues/21132
-    #
-    # The logs for the second call had:
-    #
-    # Available session is not valid anymore. Continuing with normal login.
-    #
-    # Which suggest the authenticated session from the first call was not carried over to the second.
     configure_code_signing(
       bundle_ids: [bundle_id_prototype_build!],
       readonly: readonly
@@ -154,14 +145,24 @@ def configure_code_signing(bundle_ids:, readonly:)
   EnvManager.require_env_vars!(*CODE_SIGNING_ENV_VARS)
   EnvManager.require_env_vars!('MATCH_PASSWORD') if is_ci
 
-  prompt_user_for_app_store_connect_credentials unless readonly
-
   sync_code_signing(
     type: 'enterprise',
     team_id: team_id_prototype_build!,
     app_identifier: bundle_ids,
     readonly: readonly,
+    api_key: readonly ? nil : enterprise_app_store_connect_api_key,
     **CODE_SIGNING_STORAGE_OPTIONS
+  )
+end
+
+def enterprise_app_store_connect_api_key
+  # Note that we currently do not expect these env vars to be available in CI.
+  # Code signing regeneration is a task Apps Infrastructure members run manually.
+  app_store_connect_api_key(
+    key_id: EnvManager.get_required_env!('APP_STORE_CONNECT_API_KEY_KEY_ID_ENTERPRISE'),
+    issuer_id: EnvManager.get_required_env!('APP_STORE_CONNECT_API_KEY_ISSUER_ID_ENTERPRISE'),
+    key_content: EnvManager.get_required_env!('APP_STORE_CONNECT_API_KEY_KEY_ENTERPRISE'),
+    in_house: true
   )
 end
 
