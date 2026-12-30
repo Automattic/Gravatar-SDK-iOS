@@ -134,15 +134,6 @@ platform :ios do
 
   desc 'Fetches the code signing certificate and provisioning profile for the prototype builds'
   lane :configure_code_signing do |readonly: true|
-    # Run one call only with multiple bundle ids to authenticate only once.
-    #
-    # While building this for the first time, running dedicated calls for each bundle identifiers with readonly = false resulted in the first working and the second failing with the same error as https://github.com/fastlane/fastlane/issues/21132
-    #
-    # The logs for the second call had:
-    #
-    # Available session is not valid anymore. Continuing with normal login.
-    #
-    # Which suggest the authenticated session from the first call was not carried over to the second.
     configure_code_signing(
       bundle_ids: [bundle_id_prototype_build!],
       readonly: readonly
